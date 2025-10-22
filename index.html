@@ -1,0 +1,109 @@
+<!-- Load p5.js and p5.svg -->
+<script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5.js-svg@1.1.1/p5.svg.min.js"></script>
+
+<script>
+let polygonSlider, colorSlider, circleSlider, downloadButton;
+let margin, shapeRadius;
+
+function setup() {
+  // Use SVG renderer for vector export
+  createCanvas(850, 1100, SVG);
+  noLoop();
+  
+  // Margins and shape sizing
+  margin = width * 0.1176; // proportional 1-inch margin (1/8.5 ≈ 0.1176)
+  shapeRadius = (width - margin * 2) / 2.5;
+  
+  // Create sliders
+  polygonSlider = createSlider(1, 10, 5, 1);
+  colorSlider = createSlider(0, 360, 180, 1);
+  circleSlider = createSlider(1, 10, 5, 1);
+  
+  // Create download button
+  downloadButton = createButton('Download PDF');
+  downloadButton.mousePressed(downloadArt);
+  
+  // Style layout (positioning near bottom)
+  positionUI();
+}
+
+function positionUI() {
+  const yPos = height * 0.86;
+  const spacing = width / 4;
+  polygonSlider.position(margin, yPos);
+  colorSlider.position(margin + spacing, yPos);
+  circleSlider.position(margin + spacing * 2, yPos);
+  downloadButton.position(margin + spacing * 3, yPos);
+}
+
+function draw() {
+  background(255);
+
+  // Read slider values
+  const points = polygonSlider.value();
+  const hueVal = colorSlider.value();
+  const circleCount = circleSlider.value();
+
+  // Color setup
+  colorMode(HSL);
+  const polygonColor = color(hueVal, 80, 50);
+  const circleColor = color((hueVal + 180) % 360, 80, 50);
+  
+  // Draw main polygon
+  translate(width / 2, height * 0.375);
+  noStroke();
+  fill(polygonColor);
+  
+  beginShape();
+  for (let i = 0; i < points; i++) {
+    const angle = TWO_PI / points * i - HALF_PI;
+    const x = cos(angle) * shapeRadius;
+    const y = sin(angle) * shapeRadius;
+    vertex(x, y);
+  }
+  endShape(CLOSE);
+
+  // Draw circles inside polygon area
+  fill(circleColor);
+  const circleR = shapeRadius * 0.8 * 0.1; // smaller radius for circles
+  let attempts = 0;
+  let placed = 0;
+
+  while (placed < circleCount && attempts < 1000) {
+    const x = random(-shapeRadius * 0.8, shapeRadius * 0.8);
+    const y = random(-shapeRadius * 0.8, shapeRadius * 0.8);
+    if (insidePolygon(x, y, points, shapeRadius)) {
+      circle(x, y, shapeRadius * 0.8);
+      placed++;
+    }
+    attempts++;
+  }
+}
+
+// Check if point is inside polygon (simple winding method)
+function insidePolygon(px, py, points, r) {
+  let inside = false;
+  let vertices = [];
+  for (let i = 0; i < points; i++) {
+    const angle = TWO_PI / points * i - HALF_PI;
+    vertices.push([cos(angle) * r, sin(angle) * r]);
+  }
+  for (let i = 0, j = points - 1; i < points; j = i++) {
+    const xi = vertices[i][0], yi = vertices[i][1];
+    const xj = vertices[j][0], yj = vertices[j][1];
+    const intersect = ((yi > py) != (yj > py)) && 
+      (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function mouseReleased() {
+  redraw();
+}
+
+function downloadArt() {
+  save("generative-art.pdf");
+}
+</script>
